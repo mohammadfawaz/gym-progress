@@ -264,7 +264,7 @@ test("restores a saved session and server theme on refresh", async ({
 
   await expect(page.getByTestId("theme-select")).toHaveValue("pink");
   await openHistoryTab(page);
-  await expect(page.locator(".workout-list .exercise-summary")).toContainText(
+  await expect(page.locator(".workout-list .history-exercise")).toContainText(
     "Bench Press",
   );
 });
@@ -291,7 +291,7 @@ test("restores an in-progress workout after refresh", async ({ page }) => {
 
   await expect(page.getByLabel("Date")).toHaveValue("2026-09-17");
   await expect(page.locator(".exercise-entry")).toContainText("Bench Press");
-  await expect(page.locator(".exercise-entry")).toContainText("185 lbs");
+  await expect(page.locator(".exercise-entry")).toContainText("185 lb");
   await expect(page.getByTestId("exercise-select")).toHaveValue(
     "Barbell Squats",
   );
@@ -327,7 +327,7 @@ test("switches workout history into its own tab", async ({ page }) => {
   await expect(page.getByText("Workout history")).not.toBeVisible();
   await page.getByRole("button", { name: "History" }).click();
   await expect(page.getByText("Workout history")).toBeVisible();
-  await expect(page.locator(".workout-list .exercise-summary")).toContainText(
+  await expect(page.locator(".workout-list .history-exercise")).toContainText(
     "Cable Chest Press",
   );
   await page.getByRole("button", { name: "Workout" }).click();
@@ -435,7 +435,7 @@ test("keeps history sorted by date and edits replace the existing workout", asyn
     .getByRole("button", { name: "Edit" })
     .click();
   await expect(page.locator(".workout-form .exercise-entry")).toHaveCount(1);
-  await expect(page.getByTestId("add-exercise-button")).toHaveText(
+  await expect(page.getByTestId("add-exercise-button")).toHaveAccessibleName(
     "Update Exercise",
   );
   await page.getByTestId("weight-input").fill("170");
@@ -453,7 +453,7 @@ test("keeps history sorted by date and edits replace the existing workout", asyn
   ).toHaveText("2026-07-10");
   await expect(
     page.locator(".workout-list .workout-card").nth(1),
-  ).toContainText("170 lbs");
+  ).toContainText("170 lb");
 });
 
 test("deletes a workout from the history and sends the delete request", async ({

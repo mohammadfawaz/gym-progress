@@ -771,27 +771,27 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                         <h1>{"Lift Log"}</h1>
                     </div>
                 </div>
-                <nav class="tab-bar" role="tablist" aria-label="Lift Log sections">
+                <nav class="tab-bar" aria-label="Lift Log sections">
                     <button
                         class={classes!("tab-button", (*active_tab == "workout").then_some("active"))}
+                        aria-pressed={(*active_tab == "workout").to_string()}
                         type="button"
                         onclick={{
                             let active_tab = active_tab.clone();
                             Callback::from(move |_| active_tab.set("workout".into()))
                         }}
                     >
-                        <span class="tab-index">{"01"}</span>
                         <span>{"Workout"}</span>
                     </button>
                     <button
                         class={classes!("tab-button", (*active_tab == "history").then_some("active"))}
+                        aria-pressed={(*active_tab == "history").to_string()}
                         type="button"
                         onclick={{
                             let active_tab = active_tab.clone();
                             Callback::from(move |_| active_tab.set("history".into()))
                         }}
                     >
-                        <span class="tab-index">{"02"}</span>
                         <span>{"History"}</span>
                     </button>
                 </nav>
