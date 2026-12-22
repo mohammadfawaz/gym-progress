@@ -15,11 +15,19 @@ pub enum Icon {
     Edit,
     Trash,
     Copy,
+    Sun,
+    Moon,
 }
 
 impl Icon {
     pub fn render(self) -> Html {
         let shapes = match self {
+            Self::Sun => html! {
+                <><circle cx="12" cy="12" r="4" class="icon-fill"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></>
+            },
+            Self::Moon => {
+                html! { <path class="icon-fill" d="M20.8 15A9 9 0 0 1 9 3.2 9 9 0 1 0 20.8 15Z"/> }
+            }
             Self::Barbell => html! {
                 <><path d="M2 12h20"/><rect x="4" y="7" width="3" height="10" rx="1" class="icon-fill"/><rect x="17" y="7" width="3" height="10" rx="1" class="icon-fill"/><path d="M9 9v6m6-6v6"/></>
             },

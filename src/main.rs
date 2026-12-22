@@ -92,11 +92,12 @@ fn auth_user_id(auth: &Auth) -> Option<String> {
     })
 }
 fn stored_theme() -> String {
-    match LocalStorage::get::<String>(THEME_KEY).ok().as_deref() {
-        Some("dark") => "dark".into(),
-        Some("light") => "light".into(),
-        Some("pink") => "pink".into(),
-        Some(_) | None => "dark".into(),
+    normalize_theme(LocalStorage::get::<String>(THEME_KEY).ok().as_deref())
+}
+fn normalize_theme(theme: Option<&str>) -> String {
+    match theme {
+        Some("light" | "pink") => "light".into(),
+        _ => "dark".into(),
     }
 }
 fn persist_session(access_token: &str, user_id: &str, refresh_token: &str) {
@@ -444,9 +445,7 @@ async fn sync_user_data(
 ) -> Result<(Vec<Workout>, Vec<String>, HashMap<String, String>, String), String> {
     let catalog_rows = get_exercise_catalog(access_token).await?;
     let (catalog_names, alias_map) = build_catalog(&catalog_rows);
-    let theme = get_user_theme(access_token, user_id)
-        .await?
-        .unwrap_or_else(|| "dark".into());
+    let theme = normalize_theme(get_user_theme(access_token, user_id).await?.as_deref());
     let remote = canonicalize_workouts(get_workouts(access_token, user_id).await?, &alias_map);
     // The database is authoritative. Local storage is only an account-scoped snapshot
     // for fast rendering, never a source that writes records back during sign-in.
@@ -683,12 +682,12 @@ fn history_view(
 }
 
 struct WorkoutEditorProps {
+    theme_saving: UseStateHandle<bool>,
     date: UseStateHandle<String>,
     note: UseStateHandle<String>,
     name: UseStateHandle<String>,
     editing_id: UseStateHandle<Option<String>>,
     theme: UseStateHandle<String>,
-    theme_select_ref: NodeRef,
     token: UseStateHandle<Option<String>>,
     uid: UseStateHandle<Option<String>>,
     refresh_token: UseStateHandle<Option<String>>,
@@ -719,12 +718,12 @@ struct WorkoutEditorProps {
 
 fn workout_editor_view(props: WorkoutEditorProps) -> Html {
     let WorkoutEditorProps {
+        theme_saving,
         date,
         note,
         name,
         editing_id,
         theme,
-        theme_select_ref,
         token,
         uid,
         refresh_token,
@@ -800,21 +799,27 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                     </button>
                 </nav>
                 <div class="topbar-actions">
-                    <label class="theme-picker">
-                        <span class="sr-only">{"Theme"}</span>
-                        <select
-                            ref={theme_select_ref.clone()}
-                            data-testid="theme-select"
-                            onchange={{
+                        <button
+                            class="theme-switch"
+                            type="button"
+                            role="switch"
+                            aria-label="Dark mode"
+                            aria-checked={(*theme == "dark").to_string()}
+                            disabled={*theme_saving}
+                            onclick={{
                                 let theme = theme.clone();
+                                let theme_saving = theme_saving.clone();
                                 let token = token.clone();
                                 let uid = uid.clone();
                                 let refresh_token = refresh_token.clone();
                                 let status = status.clone();
-                                Callback::from(move |e: Event| {
-                                    let value = e.target_unchecked_into::<HtmlSelectElement>().value();
-                                    let selected = value.clone();
+                                Callback::from(move |_| {
+                                    let previous = (*theme).clone();
+                                    let selected = if previous == "dark" { "light" } else { "dark" }.to_string();
                                     theme.set(selected.clone());
+                                    theme_saving.set(true);
+                                    let theme = theme.clone();
+                                    let theme_saving = theme_saving.clone();
                                     let token = token.clone();
                                     let uid = uid.clone();
                                     let refresh_token = refresh_token.clone();
@@ -834,23 +839,27 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                                 }
                                                 if let Some(u) = uid_value {
                                                     if let Err(e) = put_user_theme(&fresh_token, &u, &selected).await {
+                                                        theme.set(previous);
+                                                        theme_saving.set(false);
                                                         status.set(e);
                                                         return;
                                                     }
                                                 }
                                                 let _ = LocalStorage::set(THEME_KEY, selected);
                                             }
-                                            Err(e) => status.set(e),
+                                            Err(e) => {
+                                                theme.set(previous);
+                                                status.set(e);
+                                            }
                                         }
+                                        theme_saving.set(false);
                                     });
                                 })
                             }}
                         >
-                            <option value="dark" selected={*theme == "dark"}>{"Dark"}</option>
-                            <option value="light" selected={*theme == "light"}>{"Light"}</option>
-                            <option value="pink" selected={*theme == "pink"}>{"Pink"}</option>
-                        </select>
-                    </label>
+                            <span class="theme-sun">{Icon::Sun.render()}</span>
+                            <span class="theme-moon">{Icon::Moon.render()}</span>
+                        </button>
                     <button class="text-button" type="button" onclick={logout}>{"Logout"}</button>
                 </div>
             </header>
@@ -1110,7 +1119,7 @@ fn app() -> Html {
     let signup = use_state(|| false);
     let active_tab = use_state(|| "workout".to_string());
     let theme = use_state(stored_theme);
-    let theme_select_ref = use_node_ref();
+    let theme_saving = use_state(|| false);
     let date = use_state(move || stored_date);
     let note = use_state(move || stored_note);
     let name = use_state(move || stored_name);
@@ -1207,16 +1216,6 @@ fn app() -> Html {
                         }
                     }
                 });
-            }
-            || ()
-        });
-    }
-    {
-        let theme = theme.clone();
-        let theme_select_ref = theme_select_ref.clone();
-        use_effect_with((*theme).clone(), move |current_theme| {
-            if let Some(select) = theme_select_ref.cast::<HtmlSelectElement>() {
-                select.set_value(current_theme);
             }
             || ()
         });
@@ -1862,12 +1861,12 @@ fn app() -> Html {
     html! {
         <>
             {workout_editor_view(WorkoutEditorProps {
+                theme_saving,
                 date,
                 note,
                 name,
                 editing_id,
                 theme,
-                theme_select_ref,
                 token,
                 uid,
                 refresh_token,

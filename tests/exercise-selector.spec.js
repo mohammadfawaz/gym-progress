@@ -214,7 +214,7 @@ test("loads the exercise catalog and defaults to a real exercise", async ({
   const select = page.getByTestId("exercise-select");
   await expect(select).toBeVisible();
   await expect(select).toHaveValue("Barbell Squats");
-  await expect(page.getByTestId("theme-select")).toHaveValue("dark");
+  await expect(page.getByRole("switch", { name: "Dark mode" })).toBeChecked();
 
   const options = await select.locator("option").allTextContents();
   expect(options).toEqual([
@@ -226,11 +226,6 @@ test("loads the exercise catalog and defaults to a real exercise", async ({
   expect(options).not.toContain("Choose an exercise");
   await expect(page.getByRole("button", { name: "History" })).toBeVisible();
   await expect(page.getByText("Workout history")).not.toBeVisible();
-  await expect(page.getByTestId("theme-select").locator("option")).toHaveText([
-    "Dark",
-    "Light",
-    "Pink",
-  ]);
 });
 
 test("restores a saved session and server theme on refresh", async ({
@@ -242,7 +237,9 @@ test("restores a saved session and server theme on refresh", async ({
   });
 
   await page.goto("/");
-  await expect(page.getByTestId("theme-select")).toHaveValue("pink");
+  await expect(
+    page.getByRole("switch", { name: "Dark mode" }),
+  ).not.toBeChecked();
 
   await openWorkoutTab(page);
   await page.getByLabel("Date").fill("2026-08-09");
@@ -262,7 +259,9 @@ test("restores a saved session and server theme on refresh", async ({
 
   await page.reload();
 
-  await expect(page.getByTestId("theme-select")).toHaveValue("pink");
+  await expect(
+    page.getByRole("switch", { name: "Dark mode" }),
+  ).not.toBeChecked();
   await openHistoryTab(page);
   await expect(page.locator(".workout-list .history-exercise")).toContainText(
     "Bench Press",
@@ -524,20 +523,28 @@ test("filters exercises and repeats the last workout as a new draft", async ({
   await expect(page.getByTestId("exercise-search")).toHaveValue("");
 });
 
-test("keeps the theme dropdown in sync with the server theme", async ({
+test("switches between light and dark and syncs the preference", async ({
   page,
 }) => {
   const { themeRequests } = await mockSupabase(page, {
     userSettings: [{ theme: "light" }],
-    initialTheme: "pink",
+    initialTheme: "dark",
   });
 
   await page.goto("/");
 
-  await expect(page.getByTestId("theme-select")).toHaveValue("light");
-  await page.getByTestId("theme-select").selectOption("pink");
-  await expect(page.getByTestId("theme-select")).toHaveValue("pink");
+  const themeSwitch = page.getByRole("switch", { name: "Dark mode" });
+  await expect(themeSwitch).not.toBeChecked();
+  await themeSwitch.click();
+  await expect(themeSwitch).toBeChecked();
+  await expect(themeSwitch).toBeEnabled();
   expect(themeRequests).toContainEqual(
-    expect.objectContaining({ theme: "pink" }),
+    expect.objectContaining({ theme: "dark" }),
+  );
+  await themeSwitch.press("Space");
+  await expect(themeSwitch).not.toBeChecked();
+  await expect(themeSwitch).toBeEnabled();
+  expect(themeRequests).toContainEqual(
+    expect.objectContaining({ theme: "light" }),
   );
 });
