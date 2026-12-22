@@ -5,8 +5,10 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::{HtmlInputElement, HtmlSelectElement};
 use yew::prelude::*;
 
+mod icons;
 mod models;
 mod sets;
+use icons::{exercise_icon, tile, Icon};
 use models::{Auth, DbExerciseCatalog, DbUserSettings, DbWorkout, Exercise, Workout};
 use sets::{defaults as default_set_reps, format as format_set_reps, parse as parse_set_reps};
 
@@ -512,18 +514,18 @@ fn workout_view(
         <article class="workout-card">
             <div class="workout-card-top">
                 <div class="workout-card-title">
-                    <time>{w.date.clone()}</time>
+                    <time datetime={w.date.clone()}>{tile(Icon::Calendar, "tile-blue")}{w.date.clone()}</time>
                     <h3>{if w.note.is_empty(){format!("{} exercises",w.exercises.len())}else{w.note.clone()}}</h3>
                 </div>
                 <div class="workout-actions">
-                    <button class="text-button" type="button" onclick={on_edit}>{"Edit"}</button>
-                    <button class="text-button danger-button" type="button" onclick={on_delete}>{"Delete"}</button>
+                    <button class="text-button icon-action" type="button" onclick={on_edit}>{Icon::Edit.render()}{"Edit"}</button>
+                    <button class="text-button danger-button icon-action" type="button" onclick={on_delete}>{Icon::Trash.render()}{"Delete"}</button>
                 </div>
             </div>
             <div class="history-exercises">
-                { for w.exercises.iter().enumerate().map(|(index, e)| html! {
+                { for w.exercises.iter().map(|e| html! {
                     <div class="history-exercise">
-                        <span class="history-exercise-number">{format!("{:02}", index + 1)}</span>
+                        {exercise_icon(&e.name)}
                         <div class="history-exercise-copy">
                             <strong>{e.name.clone()}</strong>
                             {if e.details.is_empty() {
@@ -543,11 +545,13 @@ fn workout_view(
     }
 }
 fn draft_view(
-    (i, e, on_edit, on_remove): (usize, &Exercise, Callback<MouseEvent>, Callback<MouseEvent>),
+    e: &Exercise,
+    on_edit: Callback<MouseEvent>,
+    on_remove: Callback<MouseEvent>,
 ) -> Html {
     html! {
         <article class="exercise-entry">
-            <span class="entry-number">{format!("{:02}", i + 1)}</span>
+            {exercise_icon(&e.name)}
             <div class="entry-body">
             <div class="entry-head">
                 <div>
@@ -555,8 +559,8 @@ fn draft_view(
                     <p>{e.details.clone()}</p>
                 </div>
                 <div class="entry-actions">
-                    <button class="text-button" type="button" onclick={on_edit}>{"Edit"}</button>
-                    <button class="remove-exercise" type="button" aria-label={format!("Remove {}", e.name)} onclick={on_remove}>{"×"}</button>
+                    <button class="text-button icon-action" type="button" onclick={on_edit}>{Icon::Edit.render()}{"Edit"}</button>
+                    <button class="remove-exercise" type="button" aria-label={format!("Remove {}", e.name)} onclick={on_remove}>{Icon::Trash.render()}</button>
                 </div>
             </div>
             <div class="entry-metrics">
@@ -642,7 +646,7 @@ fn draft_entries(
                     let edit_draft = edit_draft.clone();
                     Callback::from(move |_| edit_draft.emit(i))
                 };
-                draft_view((i, e, on_edit, on_remove))
+                draft_view(e, on_edit, on_remove)
             })}
         </>
     }
@@ -765,7 +769,7 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
         <main class={classes!("app-shell", format!("theme-{}", *theme))}>
             <header class="topbar">
                 <div class="brand-lockup">
-                    <span class="brand-mark" aria-hidden="true">{"L"}</span>
+                    <span class="brand-mark" aria-hidden="true">{Icon::Barbell.render()}</span>
                     <div>
                         <p class="eyebrow">{"TRAIN WITH INTENT"}</p>
                         <h1>{"Lift Log"}</h1>
@@ -781,7 +785,7 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                             Callback::from(move |_| active_tab.set("workout".into()))
                         }}
                     >
-                        <span>{"Workout"}</span>
+                        {Icon::Barbell.render()}<span>{"Workout"}</span>
                     </button>
                     <button
                         class={classes!("tab-button", (*active_tab == "history").then_some("active"))}
@@ -792,7 +796,7 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                             Callback::from(move |_| active_tab.set("history".into()))
                         }}
                     >
-                        <span>{"History"}</span>
+                        {Icon::History.render()}<span>{"History"}</span>
                     </button>
                 </nav>
                 <div class="topbar-actions">
@@ -876,7 +880,7 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                             {if workouts.is_empty() {
                                 html! {}
                             } else {
-                                html! { <button class="secondary-button" type="button" onclick={repeat_last}>{"Copy last workout"}</button> }
+                                html! { <button class="secondary-button icon-action" type="button" onclick={repeat_last}>{Icon::Copy.render()}{"Copy last workout"}</button> }
                             }}
                         </div>
                     </section>
@@ -1012,7 +1016,7 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                         </fieldset>
                         <button class="add-button" data-testid="add-exercise-button" type="button" onclick={add}>
                             <span>{if editing_draft_index.is_some() { "Update Exercise" } else { "Add to workout" }}</span>
-                            <span aria-hidden="true">{"→"}</span>
+                            {if editing_draft_index.is_some() { Icon::Check.render() } else { Icon::Add.render() }}
                         </button>
                         </div>
                     </section>
@@ -1029,7 +1033,7 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                             {if draft.is_empty() {
                                 html! {
                                     <div class="plan-empty">
-                                        <span class="empty-glyph" aria-hidden="true">{"＋"}</span>
+                                        {tile(Icon::Clipboard, "tile-lilac")}
                                         <strong>{"Your workout is empty"}</strong>
                                         <p>{"Exercises you add will appear here for a quick review."}</p>
                                     </div>
@@ -1054,6 +1058,7 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                             <span>{if draft.is_empty() { "Add a lift to continue".into() } else { format!("{} exercises ready", draft.len()) }}</span>
                             <button class="primary-button save-button" type="button" onclick={save} disabled={*is_saving || draft.is_empty()} aria-busy={is_saving.to_string()}>
                                 {if *is_saving { "Saving…" } else if is_editing { "Save Changes" } else { "Log Workout" }}
+                                {Icon::Check.render()}
                             </button>
                         </div>
                     </aside>
