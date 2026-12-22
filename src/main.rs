@@ -1,8 +1,9 @@
 use gloo_net::http::Request;
 use gloo_storage::{LocalStorage, Storage};
+use gloo_timers::callback::Timeout;
 use std::collections::{BTreeSet, HashMap};
 use wasm_bindgen_futures::spawn_local;
-use web_sys::{HtmlInputElement, HtmlSelectElement};
+use web_sys::{AbortController, HtmlInputElement, HtmlSelectElement};
 use yew::prelude::*;
 
 mod icons;
@@ -54,19 +55,36 @@ async fn auth(email: &str, password: &str, signup: bool) -> Result<Auth, String>
     } else {
         "token?grant_type=password"
     };
+    let controller =
+        AbortController::new().map_err(|_| "Could not start the sign-in request.".to_string())?;
+    let abort = controller.clone();
+    let _timeout = Timeout::new(15_000, move || abort.abort());
+    let signal = controller.signal();
     let req = headers(Request::post(&format!("{URL}/auth/v1/{path}")), None)
+        .abort_signal(Some(&signal))
         .header("Content-Type", "application/json");
     let res = req
-        .body(serde_json::json!({"email":email,"password":password}).to_string())
+        .body(serde_json::json!({"email":email.trim(),"password":password}).to_string())
         .map_err(|e| e.to_string())?
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|_| {
+            if signal.aborted() {
+                "Supabase took too long to respond. Please try again.".to_string()
+            } else {
+                "Could not reach Supabase. Check your connection and try again.".to_string()
+            }
+        })?;
     if !res.ok() {
-        return Err(res
-            .text()
-            .await
-            .unwrap_or_else(|_| "Authentication failed".into()));
+        let body = res.json::<serde_json::Value>().await.ok();
+        let message = body.as_ref().and_then(|body| {
+            ["msg", "message", "error_description"]
+                .iter()
+                .find_map(|field| body.get(*field).and_then(serde_json::Value::as_str))
+        });
+        return Err(message
+            .unwrap_or("Authentication failed. Please try again.")
+            .into());
     }
     res.json().await.map_err(|e| e.to_string())
 }
@@ -684,7 +702,6 @@ fn history_view(
 struct WorkoutEditorProps {
     theme_saving: UseStateHandle<bool>,
     date: UseStateHandle<String>,
-    note: UseStateHandle<String>,
     name: UseStateHandle<String>,
     editing_id: UseStateHandle<Option<String>>,
     theme: UseStateHandle<String>,
@@ -694,7 +711,6 @@ struct WorkoutEditorProps {
     weight: UseStateHandle<String>,
     reps: UseStateHandle<String>,
     set_reps: UseStateHandle<[u32; 3]>,
-    details: UseStateHandle<String>,
     show_new_exercise: UseStateHandle<bool>,
     draft: UseStateHandle<Vec<Exercise>>,
     editing_draft_index: UseStateHandle<Option<usize>>,
@@ -720,7 +736,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
     let WorkoutEditorProps {
         theme_saving,
         date,
-        note,
         name,
         editing_id,
         theme,
@@ -730,7 +745,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
         weight,
         reps,
         set_reps,
-        details,
         show_new_exercise,
         draft,
         editing_draft_index,
@@ -945,7 +959,7 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                         } else {
                             html! {}
                         }}
-                        <div class="field-grid">
+                        <div>
                             <label class="field-label">
                                 {"Weight"}
                                 <span class="weight-row">
@@ -962,18 +976,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                     <span class="weight-unit">{"lb"}</span>
                                 </span>
                             </label>
-                            <label class="field-label">
-                                {"Notes (optional)"}
-                                <input
-                                    data-testid="details-input"
-                                    value={(*details).clone()}
-                                    oninput={{
-                                        let details = details.clone();
-                                        Callback::from(move |e: InputEvent| details.set(input_value(e)))
-                                    }}
-                                    placeholder="Tempo, RPE, cues…"
-                                />
-                            </label>
                         </div>
                         <fieldset class="rep-field">
                             <legend>{"Reps per set"}</legend>
@@ -986,13 +988,14 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                     let value = (*set_reps)[index];
                                     html! {
                                         <div class="set-stepper">
-                                            <span>{format!("Set {}", index + 1)}</span>
+                                            <span class="set-index" aria-hidden="true">{index + 1}</span>
                                             <div class="stepper-controls">
                                                 <button
-                                                    class="rep-value"
+                                                    class="rep-adjust"
                                                     type="button"
                                                     aria-label={format!("Decrease reps for set {}", index + 1)}
-                                                    data-testid={format!("set-rep-{}", index + 1)}
+                                                    data-testid={format!("set-rep-decrease-{}", index + 1)}
+                                                    disabled={value == 0}
                                                     onclick={Callback::from(move |_| {
                                                         let mut next = *decrease_set_reps;
                                                         next[index] = next[index].saturating_sub(1);
@@ -1000,10 +1003,12 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                                         decrease_reps.set(format_set_reps(&next));
                                                     })}
                                                 >
-                                                    {value}
+                                                    {"−"}
                                                 </button>
+                                                <output class="rep-value" aria-label={format!("Reps for set {}", index + 1)}
+                                                    data-testid={format!("set-rep-{}", index + 1)}>{value}</output>
                                                 <button
-                                                    class="rep-increase"
+                                                    class="rep-adjust"
                                                     type="button"
                                                     aria-label={format!("Increase reps for set {}", index + 1)}
                                                     data-testid={format!("set-rep-increase-{}", index + 1)}
@@ -1014,14 +1019,13 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                                         increase_reps.set(format_set_reps(&next));
                                                     })}
                                                 >
-                                                    {"＋"}
+                                                    {"+"}
                                                 </button>
                                             </div>
                                         </div>
                                     }
                                 })}
                             </div>
-                            <p class="sets-hint">{"Tap the number to subtract a rep, or + to add one."}</p>
                         </fieldset>
                         <button class="add-button" data-testid="add-exercise-button" type="button" onclick={add}>
                             <span>{if editing_draft_index.is_some() { "Update Exercise" } else { "Add to workout" }}</span>
@@ -1051,18 +1055,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                 draft_entries(&draft, edit_draft, remove_draft)
                             }}
                         </div>
-                        <label class="field-label workout-note">
-                            {"Session note (optional)"}
-                            <input
-                                data-testid="workout-note"
-                                value={(*note).clone()}
-                                oninput={{
-                                    let note = note.clone();
-                                    Callback::from(move |e: InputEvent| note.set(input_value(e)))
-                                }}
-                                placeholder="How did today feel?"
-                            />
-                        </label>
                         <div class="save-dock">
                             <span>{if draft.is_empty() { "Add a lift to continue".into() } else { format!("{} exercises ready", draft.len()) }}</span>
                             <button class="primary-button save-button" type="button" onclick={save} disabled={*is_saving || draft.is_empty()} aria-busy={is_saving.to_string()}>
@@ -1863,7 +1855,6 @@ fn app() -> Html {
             {workout_editor_view(WorkoutEditorProps {
                 theme_saving,
                 date,
-                note,
                 name,
                 editing_id,
                 theme,
@@ -1873,7 +1864,6 @@ fn app() -> Html {
                 weight,
                 reps,
                 set_reps,
-                details,
                 show_new_exercise,
                 draft,
                 editing_draft_index,

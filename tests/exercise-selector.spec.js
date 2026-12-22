@@ -187,20 +187,16 @@ async function selectExistingExercise(page, name) {
   await page.getByTestId("exercise-select").selectOption(name);
 }
 
-async function addExercise(page, { name, weight, clicks = 0, details = "" }) {
+async function addExercise(page, { name, weight, clicks = 0 }) {
   const select = page.getByTestId("exercise-select");
   const weightInput = page.getByTestId("weight-input");
-  const detailsInput = page.getByTestId("details-input");
   await select.selectOption(name);
   if (weight !== undefined) {
     await weightInput.fill(String(weight));
   }
-  if (details !== undefined) {
-    await detailsInput.fill(details);
-  }
-  const setButtons = [1, 2, 3].map((n) => page.getByTestId(`set-rep-${n}`));
+  const decrease = page.getByTestId("set-rep-decrease-1");
   for (let i = 0; i < clicks; i += 1) {
-    await setButtons[0].click();
+    await decrease.click();
   }
   await page.getByTestId("add-exercise-button").click();
 }
@@ -245,8 +241,8 @@ test("restores a saved session and server theme on refresh", async ({
   await page.getByLabel("Date").fill("2026-08-09");
   await page.getByTestId("exercise-select").selectOption("Bench Press");
   await page.getByTestId("weight-input").fill("185");
-  await page.getByTestId("set-rep-1").click();
-  await page.getByTestId("set-rep-1").click();
+  await page.getByTestId("set-rep-decrease-1").click();
+  await page.getByTestId("set-rep-decrease-1").click();
   await page.getByTestId("add-exercise-button").click();
   await page.getByRole("button", { name: "Log Workout" }).click();
 
@@ -278,13 +274,11 @@ test("restores an in-progress workout after refresh", async ({ page }) => {
     name: "Bench Press",
     weight: 185,
     clicks: 2,
-    details: "Paused reps",
   });
 
   await page.getByTestId("exercise-select").selectOption("Barbell Squats");
   await page.getByTestId("weight-input").fill("225");
-  await page.getByTestId("details-input").fill("Working set in progress");
-  await page.getByTestId("set-rep-1").click();
+  await page.getByTestId("set-rep-decrease-1").click();
 
   await page.reload();
 
@@ -295,10 +289,9 @@ test("restores an in-progress workout after refresh", async ({ page }) => {
     "Barbell Squats",
   );
   await expect(page.getByTestId("weight-input")).toHaveValue("225");
-  await expect(page.getByTestId("details-input")).toHaveValue(
-    "Working set in progress",
-  );
   await expect(page.getByTestId("set-rep-1")).toContainText("9");
+  await page.getByTestId("set-rep-increase-1").click();
+  await expect(page.getByTestId("set-rep-1")).toHaveText("10");
 });
 
 test("switches workout history into its own tab", async ({ page }) => {
@@ -345,8 +338,8 @@ test("can add an existing exercise and then create a new one", async ({
   const select = page.getByTestId("exercise-select");
   const weight = page.getByTestId("weight-input");
   const newExerciseName = page.getByTestId("new-exercise-name");
-  const set1 = page.getByTestId("set-rep-1");
-  const set2 = page.getByTestId("set-rep-2");
+  const set1 = page.getByTestId("set-rep-decrease-1");
+  const set2 = page.getByTestId("set-rep-decrease-2");
 
   await selectExistingExercise(page, "Bench Press");
   await weight.fill("185");

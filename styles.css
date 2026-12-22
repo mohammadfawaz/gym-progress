@@ -525,22 +525,18 @@ h3 {
   gap: 9px;
 }
 .weight-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  position: relative;
+  display: block;
 }
-.weight-row input {
-  min-width: 0;
-  flex: 1;
+.field-label .weight-row input {
+  padding-inline-end: 42px;
 }
 .weight-unit {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  min-height: 48px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--paper-elevated);
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
   color: var(--muted);
   font-size: 12px;
   font-weight: 850;
@@ -566,53 +562,58 @@ h3 {
   gap: 7px;
 }
 .set-stepper {
-  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 7px 3px 2px;
   border: 1px solid var(--line);
   border-radius: 15px;
   background: var(--control-bg);
 }
-.set-stepper > span {
-  display: block;
-  padding: 7px 10px 5px;
-  color: var(--ink-soft);
-  font-size: 11px;
-  font-weight: 850;
-  letter-spacing: 0.1em;
-  text-align: center;
-  text-transform: uppercase;
+.set-index {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 750;
 }
 .stepper-controls {
   display: grid;
-  grid-template-columns: 1fr 34px;
-  align-items: stretch;
+  width: 100%;
+  max-width: 148px;
+  grid-template-columns: minmax(0, 1fr) minmax(24px, auto) minmax(0, 1fr);
+  align-items: center;
 }
-.rep-value,
-.rep-increase {
+.rep-adjust {
+  display: grid;
+  place-items: center;
   min-height: 44px;
+  padding: 0;
   border: 0;
+  border-radius: var(--pill);
   background: transparent;
-  color: var(--ink);
-  font-weight: 900;
+  color: var(--accent);
+  font-size: 20px;
+  line-height: 1;
 }
 .rep-value {
-  padding-left: 34px;
-  font-size: 24px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 800;
+  text-align: center;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-.rep-increase {
-  border-left: 1px solid var(--line);
-  color: var(--accent);
-  font-size: 18px;
+.rep-adjust:hover:not(:disabled) {
+  background: var(--accent-soft);
 }
-.rep-value:hover,
-.rep-increase:hover {
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-}
-.sets-hint {
-  margin-top: 8px;
-  color: var(--ink-soft);
-  font-size: 13px;
-  font-weight: 600;
+.rep-adjust:disabled {
+  color: var(--muted);
+  cursor: default;
 }
 
 .primary-button,
@@ -793,9 +794,6 @@ h3 {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
-}
-.workout-note {
-  margin: 11px 14px 0;
 }
 .save-dock {
   padding: 9px 12px 12px;
