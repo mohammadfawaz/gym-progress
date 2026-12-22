@@ -184,13 +184,16 @@ async function openHistoryTab(page) {
 }
 
 async function selectExistingExercise(page, name) {
-  await page.getByTestId("exercise-select").selectOption(name);
+  await page.getByTestId("exercise-select").click();
+  await page
+    .getByRole("dialog", { name: "Exercises" })
+    .getByRole("button", { name, exact: true })
+    .click();
 }
 
 async function addExercise(page, { name, weight, clicks = 0 }) {
-  const select = page.getByTestId("exercise-select");
   const weightInput = page.getByTestId("weight-input");
-  await select.selectOption(name);
+  await selectExistingExercise(page, name);
   if (weight !== undefined) {
     await weightInput.fill(String(weight));
   }
@@ -209,15 +212,19 @@ test("loads the exercise catalog and defaults to a real exercise", async ({
   await page.goto("/");
   const select = page.getByTestId("exercise-select");
   await expect(select).toBeVisible();
-  await expect(select).toHaveValue("Barbell Squats");
+  await expect(select).toHaveText("Barbell Squats");
   await expect(page.getByRole("switch", { name: "Dark mode" })).toBeChecked();
 
-  const options = await select.locator("option").allTextContents();
+  await select.click();
+  const options = await page
+    .getByRole("dialog")
+    .getByRole("button")
+    .allTextContents();
   expect(options).toEqual([
     "Barbell Squats",
     "Bench Press",
     "Dumbbell Overhead Press",
-    "＋ Create new exercise",
+    "Create new exercise",
   ]);
   expect(options).not.toContain("Choose an exercise");
   await expect(page.getByRole("button", { name: "History" })).toBeVisible();
@@ -239,7 +246,7 @@ test("restores a saved session and server theme on refresh", async ({
 
   await openWorkoutTab(page);
   await page.getByLabel("Date").fill("2026-08-09");
-  await page.getByTestId("exercise-select").selectOption("Bench Press");
+  await selectExistingExercise(page, "Bench Press");
   await page.getByTestId("weight-input").fill("185");
   await page.getByTestId("set-rep-decrease-1").click();
   await page.getByTestId("set-rep-decrease-1").click();
@@ -276,7 +283,7 @@ test("restores an in-progress workout after refresh", async ({ page }) => {
     clicks: 2,
   });
 
-  await page.getByTestId("exercise-select").selectOption("Barbell Squats");
+  await selectExistingExercise(page, "Barbell Squats");
   await page.getByTestId("weight-input").fill("225");
   await page.getByTestId("set-rep-decrease-1").click();
 
@@ -285,7 +292,7 @@ test("restores an in-progress workout after refresh", async ({ page }) => {
   await expect(page.getByLabel("Date")).toHaveValue("2026-09-17");
   await expect(page.locator(".exercise-entry")).toContainText("Bench Press");
   await expect(page.locator(".exercise-entry")).toContainText("185 lb");
-  await expect(page.getByTestId("exercise-select")).toHaveValue(
+  await expect(page.getByTestId("exercise-select")).toHaveText(
     "Barbell Squats",
   );
   await expect(page.getByTestId("weight-input")).toHaveValue("225");
@@ -350,12 +357,8 @@ test("can add an existing exercise and then create a new one", async ({
   await expect(page.locator(".workout-form .exercise-entry")).toContainText(
     "Bench Press",
   );
-  await expect(select).toHaveValue("Bench Press");
-  expect(await select.locator("option").allTextContents()).toContain(
-    "Bench Press",
-  );
-
-  await select.selectOption("__add_exercise__");
+  await expect(select).toHaveText("Bench Press");
+  await selectExistingExercise(page, "Create new exercise");
   await expect(newExerciseName).toBeVisible();
 
   await newExerciseName.fill("Front Squat");
@@ -367,9 +370,10 @@ test("can add an existing exercise and then create a new one", async ({
   await expect(
     page.locator(".workout-form .exercise-entry").last(),
   ).toContainText("Front Squat");
-  expect(await select.locator("option").allTextContents()).toContain(
-    "Front Squat",
-  );
+  await select.click();
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: "Front Squat" }),
+  ).toBeVisible();
   await expect(catalogRequests).toContainEqual(
     expect.objectContaining({
       canonical_name: "Front Squat",
@@ -503,10 +507,14 @@ test("filters exercises and repeats the last workout as a new draft", async ({
   });
 
   await page.goto("/");
+  await page.getByTestId("exercise-select").click();
   await page.getByTestId("exercise-search").fill("squat");
-  await expect(
-    page.getByTestId("exercise-select").locator("option"),
-  ).toHaveText(["Barbell Squats", "＋ Create new exercise"]);
+  await expect(page.getByRole("dialog").getByRole("button")).toHaveText([
+    "Barbell Squats",
+    "Create new exercise",
+  ]);
+  await page.getByTestId("exercise-search").press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
 
   await page.getByRole("button", { name: "Copy last workout" }).click();
   await expect(page.locator(".workout-form .exercise-entry")).toHaveCount(1);

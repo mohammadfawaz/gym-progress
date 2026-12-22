@@ -3,7 +3,7 @@ use gloo_storage::{LocalStorage, Storage};
 use gloo_timers::callback::Timeout;
 use std::collections::{BTreeSet, HashMap};
 use wasm_bindgen_futures::spawn_local;
-use web_sys::{AbortController, HtmlInputElement, HtmlSelectElement};
+use web_sys::{AbortController, HtmlInputElement};
 use yew::prelude::*;
 
 mod icons;
@@ -719,7 +719,7 @@ struct WorkoutEditorProps {
     is_saving: UseStateHandle<bool>,
     new_exercise_name: UseStateHandle<String>,
     exercise_search: UseStateHandle<String>,
-    on_name: Callback<Event>,
+    on_name: Callback<String>,
     add: Callback<MouseEvent>,
     edit_draft: Callback<usize>,
     remove_draft: Callback<usize>,
@@ -774,7 +774,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                 || exercise
                     .to_ascii_lowercase()
                     .contains(&exercise_search.to_ascii_lowercase())
-                || **name == ***exercise
         })
         .collect();
     let is_editing = editing_id.is_some();
@@ -784,7 +783,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                 <div class="brand-lockup">
                     <span class="brand-mark" aria-hidden="true">{Icon::Barbell.render()}</span>
                     <div>
-                        <p class="eyebrow">{"TRAIN WITH INTENT"}</p>
                         <h1>{"Lift Log"}</h1>
                     </div>
                 </div>
@@ -884,15 +882,14 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                 <section class="workout-form">
                     <section class="session-hero">
                         <div class="session-copy">
-                            <span class="session-state">{if is_editing { "EDITING SESSION" } else if draft.is_empty() { "READY WHEN YOU ARE" } else { "WORKOUT IN PROGRESS" }}</span>
-                            <h2>{if is_editing { "Update your workout".to_string() } else if draft.is_empty() { "Build today’s session".to_string() } else { format!("{} lifts and counting", draft.len()) }}</h2>
-                            <p>{if draft.is_empty() { "Pick an exercise, log the work, and keep moving." } else { "Your progress is saved automatically on this device." }}</p>
+                            <h2>{if is_editing { "Edit workout" } else { "Workout" }}</h2>
                         </div>
                         <div class="session-controls">
-                            <label class="compact-field">
-                                <span>{"Training date"}</span>
+                            <label class="calendar-field">
+                                {Icon::Calendar.render()}
                                 <input
                                     type="date"
+                                    aria-label="Training date"
                                     value={(*date).clone()}
                                     oninput={{
                                         let date = date.clone();
@@ -912,17 +909,22 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                     <section class="composer-card">
                         <header class="panel-heading">
                             <div>
-                                <span class="step-label">{"01 · ADD A LIFT"}</span>
                                 <h2>{if editing_draft_index.is_some() { "Edit exercise" } else { "Log an exercise" }}</h2>
                             </div>
-                            <span class="panel-badge">{format!("{} in session", draft.len())}</span>
                         </header>
                         <div class="exercise-stack">
-                        <div class="field-grid">
-                            <label class="field-label">
-                                {"Find an exercise"}
+                        <div class="exercise-picker">
+                            <button type="button" class="picker-trigger" data-testid="exercise-select"
+                                popovertarget="exercise-options" aria-haspopup="dialog" aria-label="Choose exercise">
+                                {exercise_icon(&name)}
+                                <span>{if *name == ADD_EXERCISE_VALUE || name.is_empty() { "Choose exercise".to_string() } else { (*name).clone() }}</span>
+                                <span class="picker-chevron" aria-hidden="true"></span>
+                            </button>
+                            <div id="exercise-options" class="picker-popover" popover="auto" role="dialog" aria-label="Exercises">
                                 <input
                                     data-testid="exercise-search"
+                                    aria-label="Search exercises"
+                                    autofocus={true}
                                     value={(*exercise_search).clone()}
                                     oninput={{
                                         let exercise_search = exercise_search.clone();
@@ -930,16 +932,24 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                     }}
                                     placeholder="Search exercises"
                                 />
-                            </label>
-                            <label class="field-label">
-                                {"Exercise"}
-                                <select data-testid="exercise-select" onchange={on_name}>
-                                    {for visible_exercise_options.iter().map(|exercise| html!{
-                                        <option value={(**exercise).clone()} selected={*name == **exercise}>{(**exercise).clone()}</option>
+                                <div class="picker-list">
+                                    {for visible_exercise_options.iter().map(|exercise| {
+                                        let value = (**exercise).clone();
+                                        let on_name = on_name.clone();
+                                        html! {
+                                            <button key={value.clone()} type="button" class="picker-option" aria-pressed={(*name == value).to_string()}
+                                                popovertarget="exercise-options" popovertargetaction="hide"
+                                                onclick={Callback::from({let value = value.clone(); move |_| on_name.emit(value.clone())})}>
+                                                {exercise_icon(&value)}<span>{value}</span>
+                                            </button>
+                                        }
                                     })}
-                                    <option value={ADD_EXERCISE_VALUE} selected={*name == ADD_EXERCISE_VALUE}>{"＋ Create new exercise"}</option>
-                                </select>
-                            </label>
+                                    <button type="button" class="picker-option picker-create" popovertarget="exercise-options" popovertargetaction="hide"
+                                        onclick={on_name.reform(|_: MouseEvent| ADD_EXERCISE_VALUE.to_string())}>
+                                        {Icon::Add.render()}{"Create new exercise"}
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                         {if *show_new_exercise {
                             html! {
@@ -988,7 +998,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                     let value = (*set_reps)[index];
                                     html! {
                                         <div class="set-stepper">
-                                            <span class="set-index" aria-hidden="true">{index + 1}</span>
                                             <div class="stepper-controls">
                                                 <button
                                                     class="rep-adjust"
@@ -1037,7 +1046,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                     <aside class="plan-panel">
                         <header class="panel-heading plan-heading">
                             <div>
-                                <span class="step-label">{"02 · REVIEW"}</span>
                                 <h2>{"This workout"}</h2>
                             </div>
                             <span class="exercise-count">{draft.len()}</span>
@@ -1048,7 +1056,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                     <div class="plan-empty">
                                         {tile(Icon::Clipboard, "tile-lilac")}
                                         <strong>{"Your workout is empty"}</strong>
-                                        <p>{"Exercises you add will appear here for a quick review."}</p>
                                     </div>
                                 }
                             } else {
@@ -1056,7 +1063,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                             }}
                         </div>
                         <div class="save-dock">
-                            <span>{if draft.is_empty() { "Add a lift to continue".into() } else { format!("{} exercises ready", draft.len()) }}</span>
                             <button class="primary-button save-button" type="button" onclick={save} disabled={*is_saving || draft.is_empty()} aria-busy={is_saving.to_string()}>
                                 {if *is_saving { "Saving…" } else if is_editing { "Save Changes" } else { "Log Workout" }}
                                 {Icon::Check.render()}
@@ -1069,7 +1075,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
             <section class={classes!("view", (*active_tab == "history").then_some("active"))}>
                 <div class="section-heading history-heading">
                     <div>
-                        <span class="step-label">{"TRAINING LOG"}</span>
                         <h2>{"Workout history"}</h2>
                     </div>
                     <span class="history-count">{format!("{} sessions", workouts.len())}</span>
@@ -1785,6 +1790,7 @@ fn app() -> Html {
     }
     let on_name = {
         let name = name.clone();
+        let exercise_search = exercise_search.clone();
         let new_exercise_name = new_exercise_name.clone();
         let weight = weight.clone();
         let reps = reps.clone();
@@ -1792,8 +1798,8 @@ fn app() -> Html {
         let show_new_exercise = show_new_exercise.clone();
         let details = details.clone();
         let workouts = workouts.clone();
-        Callback::from(move |e: Event| {
-            let v = e.target_unchecked_into::<HtmlSelectElement>().value();
+        Callback::from(move |v: String| {
+            exercise_search.set(String::new());
             name.set(v.clone());
             if v == ADD_EXERCISE_VALUE {
                 show_new_exercise.set(true);
