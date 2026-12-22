@@ -14,7 +14,6 @@ pub enum Icon {
     Check,
     Edit,
     Trash,
-    Copy,
     Sun,
     Moon,
 }
@@ -56,9 +55,6 @@ impl Icon {
             Self::Check => html! { <path d="m5 12 4 4L19 6"/> },
             Self::Edit => html! { <path d="m4 16-1 5 5-1L20 8l-4-4L4 16zm10-10 4 4"/> },
             Self::Trash => html! { <path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/> },
-            Self::Copy => html! {
-                <><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></>
-            },
         };
         html! {
             <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"

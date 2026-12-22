@@ -698,57 +698,43 @@ h3 {
 }
 .exercise-entry {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  gap: 10px;
-  padding: 14px 16px;
+  grid-template-columns: 26px minmax(0, 1fr) auto minmax(0, auto) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
   background: var(--card);
 }
 .exercise-entry > .icon-tile {
-  align-self: start;
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
 }
-.entry-body {
-  min-width: 0;
+.entry-name,
+.entry-reps {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-wrap: nowrap;
 }
-.entry-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
+.entry-name {
+  font-size: 14px;
+  font-weight: 650;
 }
-.entry-head h3 {
-  font-size: 17px;
-  font-weight: 820;
-  letter-spacing: -0.02em;
-}
-.entry-head p {
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.entry-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-.entry-metrics > span {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 8px;
-  border-radius: 8px;
-  background: var(--control-bg);
+.entry-load,
+.entry-reps {
   color: var(--ink-soft);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.entry-metrics small {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
+.entry-reps {
+  max-width: 64px;
+}
+.entry-actions .icon-action,
+.entry-actions .remove-exercise {
+  width: 36px;
+  height: 40px;
+  padding: 0;
+  font-size: 14px;
 }
 .remove-exercise {
   display: grid;
@@ -1266,7 +1252,16 @@ h3 {
 .session-hero {
   min-height: 0;
   align-items: center;
+  justify-content: flex-end;
   padding: 14px 16px;
+}
+@media (max-width: 360px) {
+  .exercise-entry {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, auto) auto;
+  }
+  .exercise-entry > .icon-tile {
+    display: none;
+  }
 }
 .session-copy h2,
 .history-heading h2 {

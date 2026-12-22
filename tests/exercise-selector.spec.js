@@ -485,9 +485,7 @@ test("deletes a workout from the history and sends the delete request", async ({
   expect(deleteRequests[0].search).toContain("id=eq.seed-delete");
 });
 
-test("filters exercises and repeats the last workout as a new draft", async ({
-  page,
-}) => {
+test("filters exercises even when workout history exists", async ({ page }) => {
   await mockSupabase(page, {
     workouts: [
       {
@@ -516,12 +514,9 @@ test("filters exercises and repeats the last workout as a new draft", async ({
   await page.getByTestId("exercise-search").press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
 
-  await page.getByRole("button", { name: "Copy last workout" }).click();
-  await expect(page.locator(".workout-form .exercise-entry")).toHaveCount(1);
-  await expect(page.locator(".workout-form .exercise-entry")).toContainText(
-    "Bench Press",
-  );
-  await expect(page.getByTestId("exercise-search")).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: "Copy last workout" }),
+  ).toHaveCount(0);
 });
 
 test("switches between light and dark and syncs the preference", async ({

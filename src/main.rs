@@ -569,21 +569,12 @@ fn draft_view(
     html! {
         <article class="exercise-entry">
             {exercise_icon(&e.name)}
-            <div class="entry-body">
-            <div class="entry-head">
-                <div>
-                    <h3>{e.name.clone()}</h3>
-                    <p>{e.details.clone()}</p>
-                </div>
-                <div class="entry-actions">
-                    <button class="text-button icon-action" type="button" onclick={on_edit}>{Icon::Edit.render()}{"Edit"}</button>
-                    <button class="remove-exercise" type="button" aria-label={format!("Remove {}", e.name)} onclick={on_remove}>{Icon::Trash.render()}</button>
-                </div>
-            </div>
-            <div class="entry-metrics">
-                <span><small>{"LOAD"}</small>{e.weight.map(|v| format!("{} lb", v)).unwrap_or_else(||"Bodyweight".into())}</span>
-                <span><small>{"REPS"}</small>{e.reps.clone()}</span>
-            </div>
+            <h3 class="entry-name" title={e.name.clone()}>{e.name.clone()}</h3>
+            <span class="entry-load">{e.weight.map(|v| format!("{v} lb")).unwrap_or_else(|| "BW".into())}</span>
+            <span class="entry-reps" aria-label={format!("Reps: {}", e.reps)}>{e.reps.split(',').map(str::trim).collect::<Vec<_>>().join("/")}</span>
+            <div class="entry-actions">
+                <button class="text-button icon-action" type="button" aria-label={format!("Edit {}", e.name)} onclick={on_edit}>{Icon::Edit.render()}</button>
+                <button class="remove-exercise" type="button" aria-label={format!("Remove {}", e.name)} onclick={on_remove}>{Icon::Trash.render()}</button>
             </div>
         </article>
     }
@@ -724,7 +715,6 @@ struct WorkoutEditorProps {
     edit_draft: Callback<usize>,
     remove_draft: Callback<usize>,
     save: Callback<MouseEvent>,
-    repeat_last: Callback<MouseEvent>,
     logout: Callback<MouseEvent>,
     load_workout: Callback<Workout>,
     delete_selected: Callback<String>,
@@ -758,7 +748,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
         edit_draft,
         remove_draft,
         save,
-        repeat_last,
         logout,
         load_workout,
         delete_selected,
@@ -881,9 +870,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
             <section class={classes!("view", (*active_tab == "workout").then_some("active"))}>
                 <section class="workout-form">
                     <section class="session-hero">
-                        <div class="session-copy">
-                            <h2>{if is_editing { "Edit workout" } else { "Workout" }}</h2>
-                        </div>
                         <div class="session-controls">
                             <label class="calendar-field">
                                 {Icon::Calendar.render()}
@@ -897,21 +883,11 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                     }}
                                 />
                             </label>
-                            {if workouts.is_empty() {
-                                html! {}
-                            } else {
-                                html! { <button class="secondary-button icon-action" type="button" onclick={repeat_last}>{Icon::Copy.render()}{"Copy last workout"}</button> }
-                            }}
                         </div>
                     </section>
 
                     <div class="workout-layout">
                     <section class="composer-card">
-                        <header class="panel-heading">
-                            <div>
-                                <h2>{if editing_draft_index.is_some() { "Edit exercise" } else { "Log an exercise" }}</h2>
-                            </div>
-                        </header>
                         <div class="exercise-stack">
                         <div class="exercise-picker">
                             <button type="button" class="picker-trigger" data-testid="exercise-select"
@@ -930,7 +906,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                         let exercise_search = exercise_search.clone();
                                         Callback::from(move |e: InputEvent| exercise_search.set(input_value(e)))
                                     }}
-                                    placeholder="Search exercises"
                                 />
                                 <div class="picker-list">
                                     {for visible_exercise_options.iter().map(|exercise| {
@@ -971,12 +946,12 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                         }}
                         <div>
                             <label class="field-label">
-                                {"Weight"}
                                 <span class="weight-row">
                                     <input
                                         data-testid="weight-input"
+                                        aria-label="Weight in pounds"
                                         inputmode="decimal"
-                                        placeholder="0"
+                                        placeholder="Weight"
                                         value={(*weight).clone()}
                                         oninput={{
                                             let weight = weight.clone();
@@ -988,7 +963,7 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                             </label>
                         </div>
                         <fieldset class="rep-field">
-                            <legend>{"Reps per set"}</legend>
+                            <legend class="sr-only">{"Reps per set"}</legend>
                             <div class="sets-grid">
                                 {for (0..3).map(|index| {
                                     let decrease_set_reps = set_reps.clone();
@@ -1612,45 +1587,6 @@ fn app() -> Html {
             active_tab.set("workout".into());
         })
     };
-    let repeat_last = {
-        let workouts = workouts.clone();
-        let date = date.clone();
-        let note = note.clone();
-        let draft = draft.clone();
-        let editing_id = editing_id.clone();
-        let editing_draft_index = editing_draft_index.clone();
-        let name = name.clone();
-        let new_exercise_name = new_exercise_name.clone();
-        let weight = weight.clone();
-        let reps = reps.clone();
-        let set_reps = set_reps.clone();
-        let details = details.clone();
-        let show_new_exercise = show_new_exercise.clone();
-        let exercise_search = exercise_search.clone();
-        let active_tab = active_tab.clone();
-        let status = status.clone();
-        Callback::from(move |_| {
-            let Some(last) = (*workouts).first().cloned() else {
-                status.set("No previous workout to repeat yet.".into());
-                return;
-            };
-            date.set(today_string());
-            note.set(last.note);
-            draft.set(last.exercises);
-            editing_id.set(None);
-            editing_draft_index.set(None);
-            name.set(String::new());
-            new_exercise_name.set(String::new());
-            weight.set(String::new());
-            set_reps.set(default_set_reps());
-            reps.set(format_set_reps(&default_set_reps()));
-            details.set(String::new());
-            show_new_exercise.set(false);
-            exercise_search.set(String::new());
-            active_tab.set("workout".into());
-            status.set("Last workout copied. Update anything you need, then log it.".into());
-        })
-    };
     let save = {
         let token_handle = token.clone();
         let uid_handle = uid.clone();
@@ -1883,7 +1819,6 @@ fn app() -> Html {
                 edit_draft,
                 remove_draft,
                 save,
-                repeat_last,
                 logout,
                 load_workout,
                 delete_selected,
