@@ -1104,7 +1104,7 @@ h3 {
   .tab-bar {
     position: fixed;
     z-index: 20;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     right: 10px;
     bottom: calc(8px + env(safe-area-inset-bottom));
     left: 10px;
@@ -1202,6 +1202,40 @@ h3 {
   }
 }
 
+.progress-card {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+.progress-card h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.progress-card .picker-trigger {
+  max-width: 360px;
+}
+.progress-caption,
+.progress-values {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.progress-plot {
+  position: relative;
+  min-width: 0;
+  height: clamp(220px, 40vw, 350px);
+}
+.progress-values table {
+  width: 100%;
+  text-align: start;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.progress-values :is(th, td) {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+
 @media (max-width: 430px) {
   .session-controls {
     grid-template-columns: 1fr;
@@ -1282,6 +1316,7 @@ h3 {
 .calendar-field {
   position: relative;
   display: inline-flex;
+  justify-self: start;
   align-items: center;
   gap: 7px;
   padding-inline: 10px;

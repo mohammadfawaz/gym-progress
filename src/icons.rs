@@ -8,6 +8,7 @@ pub enum Icon {
     Machine,
     Bodyweight,
     History,
+    Trend,
     Calendar,
     Clipboard,
     Add,
@@ -44,6 +45,9 @@ impl Icon {
             },
             Self::History => html! {
                 <><path d="M5 20V13m7 7V9m7 11V4" stroke-width="3.4"/><path d="M3 23h18" opacity=".45"/></>
+            },
+            Self::Trend => html! {
+                <><path d="M3 4v16h18"/><path d="m6 15 4-4 4 2 6-7"/></>
             },
             Self::Calendar => html! {
                 <><rect x="3" y="5" width="18" height="16" rx="3" class="icon-fill"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></>

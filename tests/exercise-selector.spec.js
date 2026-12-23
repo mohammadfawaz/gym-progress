@@ -519,6 +519,53 @@ test("filters exercises even when workout history exists", async ({ page }) => {
   ).toHaveCount(0);
 });
 
+test("charts logged exercises by date and shows daily bests", async ({
+  page,
+}) => {
+  const lift = (name, weight, reps) => ({ name, weight, reps, details: "" });
+  await mockSupabase(page, {
+    workouts: [
+      {
+        id: "later",
+        workout_date: "2026-07-30",
+        note: "",
+        exercises: [
+          lift("Bench Press", 175, "8, 8, 8"),
+          lift("Bench Press", 165, "10, 10, 10"),
+          lift("Push-ups", null, "12, 10, 9"),
+        ],
+      },
+      {
+        id: "earlier",
+        workout_date: "2026-05-01",
+        note: "",
+        exercises: [lift("Bench Press", 155, "8, 8, 8")],
+      },
+    ],
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Charts", exact: true }).click();
+  const plot = page.getByRole("img", {
+    name: "Heaviest weight by date for Bench Press",
+  });
+  await expect(plot).toBeVisible();
+  const ticks = await plot.evaluate((canvas) =>
+    window.Chart.getChart(canvas).scales.x.ticks.map((tick) => tick.label),
+  );
+  expect(ticks.length).toBeGreaterThan(0);
+  expect(ticks.every((label) => /^[A-Za-z]+ \d{2}$/.test(label))).toBe(true);
+  await page.getByText("View logged values").click();
+  await expect(page.getByRole("row").nth(1)).toContainText("175 lb");
+  await expect(page.getByRole("row").nth(2)).toContainText("2026-05-01");
+  await page.getByRole("button", { name: "Choose chart exercise" }).click();
+  await page.getByRole("button", { name: "Push-ups", exact: true }).click();
+  await expect(page.getByText("Most reps in a set per day")).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Most reps in a set by date for Push-ups" }),
+  ).toBeVisible();
+  await expect(page.getByRole("row").nth(1)).toContainText("12 reps");
+});
+
 test("switches between light and dark and syncs the preference", async ({
   page,
 }) => {

@@ -6,6 +6,7 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::{AbortController, HtmlInputElement};
 use yew::prelude::*;
 
+mod charts;
 mod icons;
 mod models;
 mod sets;
@@ -798,6 +799,13 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                     >
                         {Icon::History.render()}<span>{"History"}</span>
                     </button>
+                    <button class={classes!("tab-button", (*active_tab == "charts").then_some("active"))}
+                        aria-pressed={(*active_tab == "charts").to_string()} type="button" onclick={{
+                            let active_tab = active_tab.clone();
+                            Callback::from(move |_| active_tab.set("charts".into()))
+                        }}>
+                        {Icon::Trend.render()}<span>{"Charts"}</span>
+                    </button>
                 </nav>
                 <div class="topbar-actions">
                         <button
@@ -869,8 +877,9 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
             } else { html! {} }}
             <section class={classes!("view", (*active_tab == "workout").then_some("active"))}>
                 <section class="workout-form">
-                    <section class="session-hero">
-                        <div class="session-controls">
+                    <div class="workout-layout">
+                    <section class="composer-card">
+                        <div class="exercise-stack">
                             <label class="calendar-field">
                                 {Icon::Calendar.render()}
                                 <input
@@ -883,12 +892,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                     }}
                                 />
                             </label>
-                        </div>
-                    </section>
-
-                    <div class="workout-layout">
-                    <section class="composer-card">
-                        <div class="exercise-stack">
                         <div class="exercise-picker">
                             <button type="button" class="picker-trigger" data-testid="exercise-select"
                                 popovertarget="exercise-options" aria-haspopup="dialog" aria-label="Choose exercise">
@@ -1056,6 +1059,11 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                 </div>
                 {history_view(&workouts, load_workout, delete_selected)}
             </section>
+            if *active_tab == "charts" {
+                <section class="view active">
+                    <charts::ExerciseCharts workouts={(*workouts).clone()} theme={(*theme).clone()} />
+                </section>
+            }
         </main>
     }
 }
