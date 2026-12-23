@@ -3,10 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use wasm_bindgen::prelude::*;
 use yew::prelude::*;
 
-use crate::{
-    icons::{exercise_icon, Icon},
-    models::Workout,
-};
+use crate::{icons::exercise_icon, models::Workout};
 
 #[wasm_bindgen]
 extern "C" {
