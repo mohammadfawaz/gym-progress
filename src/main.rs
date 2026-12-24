@@ -880,18 +880,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                     <div class="workout-layout">
                     <section class="composer-card">
                         <div class="exercise-stack">
-                            <label class="calendar-field">
-                                {Icon::Calendar.render()}
-                                <input
-                                    type="date"
-                                    aria-label="Training date"
-                                    value={(*date).clone()}
-                                    oninput={{
-                                        let date = date.clone();
-                                        Callback::from(move |e: InputEvent| date.set(input_value(e)))
-                                    }}
-                                />
-                            </label>
                         <div class="exercise-picker">
                             <button type="button" class="picker-trigger" data-testid="exercise-select"
                                 popovertarget="exercise-options" aria-haspopup="dialog" aria-label="Choose exercise">
@@ -947,7 +935,7 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                         } else {
                             html! {}
                         }}
-                        <div>
+                        <div class="exercise-fields">
                             <label class="field-label">
                                 <span class="weight-row">
                                     <input
@@ -963,6 +951,18 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                     />
                                     <span class="weight-unit">{"lb"}</span>
                                 </span>
+                            </label>
+                            <label class="calendar-field">
+                                {Icon::Calendar.render()}
+                                <input
+                                    type="date"
+                                    aria-label="Training date"
+                                    value={(*date).clone()}
+                                    oninput={{
+                                        let date = date.clone();
+                                        Callback::from(move |e: InputEvent| date.set(input_value(e)))
+                                    }}
+                                />
                             </label>
                         </div>
                         <fieldset class="rep-field">
