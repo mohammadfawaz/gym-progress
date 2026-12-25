@@ -554,6 +554,7 @@ fn merge_workouts(mut primary: Vec<Workout>, secondary: Vec<Workout>) -> Vec<Wor
 }
 fn workout_view(
     w: &Workout,
+    show_date: bool,
     on_edit: Callback<MouseEvent>,
     on_delete: Callback<MouseEvent>,
 ) -> Html {
@@ -561,8 +562,12 @@ fn workout_view(
         <article class="workout-card">
             <div class="workout-card-top">
                 <div class="workout-card-title">
-                    <time datetime={w.date.clone()}>{display_date(&w.date, false)}</time>
-                    <h3>{if w.note.is_empty(){format!("{} exercises",w.exercises.len())}else{w.note.clone()}}</h3>
+                    if show_date {
+                        <time datetime={w.date.clone()}>{display_date(&w.date, false)}</time>
+                    }
+                    if !w.note.trim().is_empty() {
+                        <h3>{w.note.clone()}</h3>
+                    }
                 </div>
                 <div class="workout-actions">
                     <button class="text-button icon-action" type="button" onclick={on_edit}>{Icon::Edit.render()}{"Edit"}</button>
@@ -689,6 +694,7 @@ fn draft_entries(
 
 fn history_view(
     workouts: &[Workout],
+    show_dates: bool,
     load_workout: Callback<Workout>,
     delete_selected: Callback<String>,
 ) -> Html {
@@ -709,7 +715,7 @@ fn history_view(
                             let id = w.id.clone();
                             Callback::from(move |_| delete_selected.emit(id.clone()))
                         };
-                        workout_view(w, on_edit, on_delete)
+                        workout_view(w, show_dates, on_edit, on_delete)
                     })}
                 }
             }}

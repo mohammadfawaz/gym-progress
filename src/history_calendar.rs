@@ -129,12 +129,12 @@ pub(crate) fn workout_history(props: &HistoryProps) -> Html {
                         if day_workouts.is_empty() {
                             <p class="subtle">{"No workouts on this date."}</p>
                         } else {
-                            {history_view(&day_workouts, props.on_edit.clone(), props.on_delete.clone())}
+                            {history_view(&day_workouts, false, props.on_edit.clone(), props.on_delete.clone())}
                         }
                     </section>
                 }
             } else {
-                {history_view(&props.workouts, props.on_edit.clone(), props.on_delete.clone())}
+                {history_view(&props.workouts, true, props.on_edit.clone(), props.on_delete.clone())}
             }
         </>
     }

@@ -586,7 +586,7 @@ test("shows workouts for the selected History calendar day", async ({
       {
         id: "calendar-b",
         workout_date: "2026-12-05",
-        note: "Lower body",
+        note: "",
         exercises: [],
       },
       {
@@ -601,12 +601,16 @@ test("shows workouts for the selected History calendar day", async ({
   await page.goto("/");
   await openHistoryTab(page);
   await expect(page.locator(".workout-card")).toHaveCount(3);
+  await expect(page.locator(".workout-card time")).toHaveCount(3);
+  await expect(page.getByText(/\d+ exercises/)).toHaveCount(0);
   await page.getByRole("button", { name: "Calendar", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "December 2026" }),
   ).toBeVisible();
   await page.getByRole("button", { name: /Dec 5.*2 workouts/ }).click();
   await expect(page.locator(".workout-card")).toHaveCount(2);
+  await expect(page.locator(".workout-card time")).toHaveCount(0);
+  await expect(page.getByText(/\d+ exercises/)).toHaveCount(0);
   await page.getByRole("button", { name: /Dec 6.*0 workouts/ }).click();
   await expect(page.getByText("No workouts on this date.")).toBeVisible();
   await page.getByRole("button", { name: "Previous month" }).click();
