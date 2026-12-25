@@ -1292,6 +1292,83 @@ h3 {
   display: grid;
   gap: 12px;
 }
+.saved-muscles {
+  margin-top: 12px;
+}
+.saved-muscles .picker-trigger {
+  anchor-name: --muscle-workout-trigger;
+}
+.saved-muscles .picker-popover {
+  position-anchor: --muscle-workout-trigger;
+}
+.draft-muscles {
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+}
+.draft-muscles > summary {
+  min-height: 42px;
+  padding-block: 11px;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.muscle-map {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px;
+  font-size: 13px;
+}
+.muscle-map > p {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+.muscle-figures {
+  display: flex;
+  gap: 4px;
+}
+.muscle-figure {
+  flex: 1;
+  min-width: 0;
+  max-width: 90px;
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+}
+.muscle-figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.muscle-silhouette {
+  fill: var(--control-bg);
+  stroke: var(--line-strong);
+  stroke-width: 0.6px;
+}
+.muscle-region {
+  fill: var(--accent);
+  opacity: var(--muscle-intensity);
+}
+.muscle-breakdown details + details {
+  border-top: 1px solid var(--line);
+}
+.muscle-breakdown summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  cursor: pointer;
+}
+.muscle-breakdown summary span:last-child,
+.muscle-breakdown ul {
+  color: var(--muted);
+  font-size: 12px;
+}
+.muscle-breakdown ul {
+  margin: 0 0 8px;
+  padding-inline-start: 15px;
+}
 .progress-card h2 {
   font-size: 1.35rem;
   font-weight: 700;

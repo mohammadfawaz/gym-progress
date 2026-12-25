@@ -11,6 +11,7 @@ mod charts;
 mod history_calendar;
 mod icons;
 mod models;
+mod muscles;
 mod sets;
 use icons::{exercise_icon, tile, Icon};
 use models::{Auth, DbExerciseCatalog, DbUserSettings, DbWorkout, Exercise, Workout};
@@ -1075,6 +1076,12 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                 draft_entries(&draft, edit_draft, remove_draft)
                             }}
                         </div>
+                        if !draft.is_empty() {
+                            <details class="draft-muscles">
+                                <summary>{"Muscles trained"}</summary>
+                                <muscles::MuscleMap exercises={(*draft).clone()} />
+                            </details>
+                        }
                         <div class="save-dock">
                             <button class="primary-button save-button" type="button" onclick={save} disabled={*is_saving || draft.is_empty()} aria-busy={is_saving.to_string()}>
                                 {if *is_saving { "Saving…" } else if is_editing { "Save Changes" } else { "Log Workout" }}
@@ -1091,6 +1098,7 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
             if *active_tab == "charts" {
                 <section class="view active">
                     <charts::ExerciseCharts workouts={(*workouts).clone()} theme={(*theme).clone()} />
+                    <muscles::SavedMuscleMap workouts={(*workouts).clone()} />
                 </section>
             }
         </main>

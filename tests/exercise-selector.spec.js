@@ -572,6 +572,53 @@ test("charts logged exercises by date and shows daily bests", async ({
   await expect(page.getByRole("row").nth(1)).toContainText("12 reps");
 });
 
+test("updates the draft muscle map and switches saved workouts in Charts", async ({
+  page,
+}) => {
+  await mockSupabase(page, {
+    workouts: [
+      {
+        id: "muscle-a",
+        workout_date: "2026-12-05",
+        note: "",
+        exercises: [
+          { name: "Bench Press", weight: 135, reps: "8, 8, 0", details: "" },
+        ],
+      },
+      {
+        id: "muscle-b",
+        workout_date: "2026-11-28",
+        note: "",
+        exercises: [
+          { name: "Barbell Squats", weight: 185, reps: "8, 8, 8", details: "" },
+        ],
+      },
+    ],
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await addExercise(page, { name: "Bench Press", weight: 135 });
+  await page.getByText("Muscles trained", { exact: true }).click();
+  const draftMap = page.locator(".draft-muscles");
+  await expect(draftMap.getByText("Chest", { exact: true })).toBeVisible();
+  await expect(draftMap.getByText("2 direct", { exact: true })).toBeVisible();
+  await addExercise(page, { name: "Barbell Squats", weight: 185 });
+  await expect(draftMap.getByText("Quads", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Remove Barbell Squats" }).click();
+  await expect(draftMap.getByText("Quads", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Charts", exact: true }).click();
+  const savedMap = page.locator(".saved-muscles");
+  await expect(savedMap.getByText("Chest", { exact: true })).toBeVisible();
+  await savedMap
+    .getByRole("button", { name: "Choose workout for muscle map" })
+    .click();
+  await savedMap
+    .getByRole("button", { name: /Nov 28.*Barbell Squats/ })
+    .click();
+  await expect(savedMap.getByText("Quads", { exact: true })).toBeVisible();
+  await expect(savedMap.getByText("Chest", { exact: true })).toHaveCount(0);
+});
+
 test("shows workouts for the selected History calendar day", async ({
   page,
 }) => {
