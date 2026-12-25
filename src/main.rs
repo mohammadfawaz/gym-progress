@@ -2,6 +2,7 @@ use gloo_net::http::Request;
 use gloo_storage::{LocalStorage, Storage};
 use gloo_timers::callback::Timeout;
 use std::collections::{BTreeSet, HashMap};
+use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::{AbortController, HtmlInputElement};
 use yew::prelude::*;
@@ -318,6 +319,33 @@ fn today_string() -> String {
         date.get_date()
     )
 }
+fn display_date(value: &str, show_today: bool) -> String {
+    if value.is_empty() {
+        return "Choose date".into();
+    }
+    let timestamp = js_sys::Date::parse(&format!("{value}T00:00:00Z"));
+    if !timestamp.is_finite() {
+        return value.into();
+    }
+    let date = js_sys::Date::new(&JsValue::from_f64(timestamp));
+    let months = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    let day = if show_today && value == today_string() {
+        "Today"
+    } else {
+        days[date.get_utc_day() as usize]
+    };
+    let month = months[date.get_utc_month() as usize];
+    let day_of_month = date.get_utc_date();
+    let year = date.get_utc_full_year();
+    if year == js_sys::Date::new_0().get_full_year() {
+        format!("{day}, {month} {day_of_month}")
+    } else {
+        format!("{day}, {month} {day_of_month}, {year}")
+    }
+}
 fn workout_cache_key(user_id: &str) -> String {
     format!("{WORKOUT_CACHE_PREFIX}-{user_id}")
 }
@@ -532,7 +560,7 @@ fn workout_view(
         <article class="workout-card">
             <div class="workout-card-top">
                 <div class="workout-card-title">
-                    <time datetime={w.date.clone()}>{tile(Icon::Calendar, "tile-blue")}{w.date.clone()}</time>
+                    <time datetime={w.date.clone()}>{display_date(&w.date, false)}</time>
                     <h3>{if w.note.is_empty(){format!("{} exercises",w.exercises.len())}else{w.note.clone()}}</h3>
                 </div>
                 <div class="workout-actions">
@@ -604,15 +632,12 @@ fn auth_view(
     html! {
         <main class="app-shell auth">
             <div class="hero-card">
-                <p class="eyebrow">{"LESS NOISE. MORE PROGRESS."}</p>
+                <span class="brand-mark" aria-hidden="true">{Icon::Barbell.render()}</span>
                 <h1>{"Lift Log"}</h1>
-                <p>{"A focused training log for the work that actually moves you forward."}</p>
             </div>
             <form class="auth-card" onsubmit={submit_auth}>
                 <div class="auth-intro">
-                    <span class="step-label">{if *signup { "START TRAINING" } else { "WELCOME BACK" }}</span>
-                    <h2>{if *signup { "Create your account" } else { "Pick up where you left off" }}</h2>
-                    <p>{if *signup { "Your workouts will sync securely across devices." } else { "Sign in to open your training log." }}</p>
+                    <h2>{if *signup { "Create your account" } else { "Sign in" }}</h2>
                 </div>
                 <label class="field-label">
                     {"Email"}
@@ -877,12 +902,10 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
             } else { html! {} }}
             <section class={classes!("view", (*active_tab == "workout").then_some("active"))}>
                 <section class="workout-form">
-                    <div class="workout-layout">
-                    <section class="composer-card">
-                        <div class="exercise-stack">
-                        <div class="exercise-header">
+                    <div class="workout-toolbar">
                             <label class="calendar-field">
                                 {Icon::Calendar.render()}
+                                <span aria-hidden="true">{display_date(&date, true)}</span>
                                 <input
                                     type="date"
                                     aria-label="Training date"
@@ -893,6 +916,10 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                     }}
                                 />
                             </label>
+                    </div>
+                    <div class="workout-layout">
+                    <section class="composer-card">
+                        <div class="exercise-stack">
                         <div class="exercise-picker">
                             <button type="button" class="picker-trigger" data-testid="exercise-select"
                                 popovertarget="exercise-options" aria-haspopup="dialog" aria-label="Choose exercise">
@@ -929,7 +956,6 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                                     </button>
                                 </div>
                             </div>
-                        </div>
                         </div>
                         {if *show_new_exercise {
                             html! {

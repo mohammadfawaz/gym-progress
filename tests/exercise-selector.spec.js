@@ -422,8 +422,14 @@ test("keeps history sorted by date and edits replace the existing workout", asyn
 
   const cards = page.locator(".workout-list .workout-card");
   await expect(cards).toHaveCount(2);
-  await expect(cards.nth(0).locator("time")).toHaveText("2026-07-28");
-  await expect(cards.nth(1).locator("time")).toHaveText("2026-07-10");
+  await expect(cards.nth(0).locator("time")).toHaveAttribute(
+    "datetime",
+    "2026-07-28",
+  );
+  await expect(cards.nth(1).locator("time")).toHaveAttribute(
+    "datetime",
+    "2026-07-10",
+  );
 
   await cards.nth(1).getByRole("button", { name: "Edit" }).click();
   await page
@@ -443,10 +449,10 @@ test("keeps history sorted by date and edits replace the existing workout", asyn
   await expect(page.locator(".workout-list .workout-card")).toHaveCount(2);
   await expect(
     page.locator(".workout-list .workout-card").nth(0).locator("time"),
-  ).toHaveText("2026-07-28");
+  ).toHaveAttribute("datetime", "2026-07-28");
   await expect(
     page.locator(".workout-list .workout-card").nth(1).locator("time"),
-  ).toHaveText("2026-07-10");
+  ).toHaveAttribute("datetime", "2026-07-10");
   await expect(
     page.locator(".workout-list .workout-card").nth(1),
   ).toContainText("170 lb");

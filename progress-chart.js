@@ -25,6 +25,7 @@ window.liftLogDrawProgress = (canvas, points, unit) => {
           borderColor: color("--accent"),
           backgroundColor: color("--accent"),
           pointRadius: 3,
+          pointStyle: "rect",
           pointHitRadius: 12,
           tension: 0,
         },
