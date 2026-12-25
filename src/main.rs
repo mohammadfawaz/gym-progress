@@ -8,6 +8,7 @@ use web_sys::{AbortController, HtmlInputElement};
 use yew::prelude::*;
 
 mod charts;
+mod history_calendar;
 mod icons;
 mod models;
 mod sets;
@@ -1079,13 +1080,7 @@ fn workout_editor_view(props: WorkoutEditorProps) -> Html {
                 </section>
             </section>
             <section class={classes!("view", (*active_tab == "history").then_some("active"))}>
-                <div class="section-heading history-heading">
-                    <div>
-                        <h2>{"Workout history"}</h2>
-                    </div>
-                    <span class="history-count">{format!("{} sessions", workouts.len())}</span>
-                </div>
-                {history_view(&workouts, load_workout, delete_selected)}
+                <history_calendar::WorkoutHistory workouts={(*workouts).clone()} on_edit={load_workout} on_delete={delete_selected} />
             </section>
             if *active_tab == "charts" {
                 <section class="view active">

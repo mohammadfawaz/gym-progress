@@ -572,6 +572,53 @@ test("charts logged exercises by date and shows daily bests", async ({
   await expect(page.getByRole("row").nth(1)).toContainText("12 reps");
 });
 
+test("shows workouts for the selected History calendar day", async ({
+  page,
+}) => {
+  await mockSupabase(page, {
+    workouts: [
+      {
+        id: "calendar-a",
+        workout_date: "2026-12-05",
+        note: "Upper body",
+        exercises: [],
+      },
+      {
+        id: "calendar-b",
+        workout_date: "2026-12-05",
+        note: "Lower body",
+        exercises: [],
+      },
+      {
+        id: "calendar-c",
+        workout_date: "2026-11-28",
+        note: "Full body",
+        exercises: [],
+      },
+    ],
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/");
+  await openHistoryTab(page);
+  await expect(page.locator(".workout-card")).toHaveCount(3);
+  await page.getByRole("button", { name: "Calendar", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "December 2026" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Dec 5.*2 workouts/ }).click();
+  await expect(page.locator(".workout-card")).toHaveCount(2);
+  await page.getByRole("button", { name: /Dec 6.*0 workouts/ }).click();
+  await expect(page.getByText("No workouts on this date.")).toBeVisible();
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await expect(
+    page.getByRole("heading", { name: "November 2026" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Nov 28.*1 workout/ }).click();
+  await expect(page.locator(".workout-card")).toHaveText(/Full body/);
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await expect(page.locator(".workout-card")).toHaveCount(3);
+});
+
 test("switches between light and dark and syncs the preference", async ({
   page,
 }) => {

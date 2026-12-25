@@ -804,10 +804,101 @@ h3 {
   margin-top: 2px;
   font-size: clamp(1.65rem, 3vw, 2.2rem);
 }
-.history-count {
+.history-mode {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--pill);
+  background: var(--control-bg);
+}
+.history-heading {
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.history-mode button,
+.calendar-month button,
+.calendar-day {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.history-mode button {
+  min-height: 38px;
+  padding-inline: 11px;
+  border-radius: var(--pill);
+  font-size: 13px;
+  font-weight: 650;
+}
+.history-mode button[aria-pressed="true"],
+.calendar-day[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.history-calendar {
+  max-width: 510px;
+  padding: clamp(7px, 2vw, 16px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+.calendar-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.calendar-month h3,
+.calendar-workouts h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+.calendar-month button {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--pill);
+  font-size: 24px;
+  line-height: 1;
+}
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+}
+.calendar-weekday {
+  padding-block: 6px;
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 750;
+  font-size: 11px;
+}
+.calendar-day {
+  position: relative;
+  min-height: 44px;
+  padding: 0 0 4px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-day[aria-current="date"] {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.calendar-day.has-workouts span {
+  position: absolute;
+  bottom: 6px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.calendar-month button:hover,
+.calendar-day:hover:not([aria-pressed="true"]) {
+  background: var(--control-bg);
+}
+.calendar-workouts {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
 }
 .workout-list {
   display: grid;
