@@ -1313,19 +1313,20 @@ h3 {
   flex: 0 1 auto;
   flex-wrap: wrap;
 }
-.exercise-fields {
+.exercise-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(175px, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 8px;
 }
 .calendar-field {
   position: relative;
   display: inline-flex;
   align-items: center;
+  min-inline-size: 175px;
   gap: 7px;
   padding-inline: 10px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--pill);
   background: var(--control-bg);
   color: var(--accent);
 }
@@ -1353,9 +1354,12 @@ h3 {
   opacity: 0;
   cursor: pointer;
 }
-@media (max-width: 360px) {
-  .exercise-fields {
+@media (max-width: 720px) {
+  .exercise-header {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .calendar-field {
+    justify-self: start;
   }
 }
 .picker-trigger,
